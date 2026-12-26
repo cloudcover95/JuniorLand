@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
 # Protocol: goldend-osai-omega/1
-"""CLI & End-to-End Self-Test for `JuniorLand`."""
+"""CLI & End-to-End Self-Test for `JuniorLand` (`Touring`)."""
 from __future__ import annotations
 
 import argparse
@@ -12,24 +12,24 @@ from typing import Any, Dict, List, Optional
 from .hephaestus_cad import evaluate_deck_dfm_contract
 from .host_envelope import evaluate_bms_thermal_governor, sov_pio_dampen_hid, verify_t67_kinship_header
 from .protocol import LAND_LEDGERS, PROTOCOL_ID, RATE, canonical_close
-from .rover_sim import DT, FixedLoop, LandRover, forward, run_overland_waypoint_mission, steer_from_keys
+from .touring_sim import DT, FixedLoop, Touring, forward, run_overland_waypoint_mission, steer_from_keys
 
 
 def selftest() -> Dict[str, Any]:
     # 1. Control law verification: KeyA = +1 yaw = screen-left (-X forward)
-    rover = LandRover()
-    rover.speed = 4.0
+    touring = Touring()
+    touring.speed = 4.0
     for _ in range(60):
-        rover.step(1, steer_from_keys(True, False), DT)
-    fx, _, _ = forward(rover.pose.yaw)
-    assert rover.pose.yaw > 0.0 and fx < 0.0, (rover.pose.yaw, fx)
+        touring.step(1, steer_from_keys(True, False), DT)
+    fx, _, _ = forward(touring.pose.yaw)
+    assert touring.pose.yaw > 0.0 and fx < 0.0, (touring.pose.yaw, fx)
 
     # 2. FixedLoop 0.1s frame cap (5.0s stall -> max 6 ticks)
-    assert FixedLoop(LandRover()).advance(5.0, 1, 0) == 6
+    assert FixedLoop(Touring()).advance(5.0, 1, 0) == 6
 
-    # 3. Overland waypoint mission + receipt chain verification
+    # 3. Overland Touring waypoint mission + receipt chain verification
     mission = run_overland_waypoint_mission()
-    assert mission["ok"] is True and mission["waypoints_captured"] == 2
+    assert mission["ok"] is True and mission["vehicle"] == "Touring" and mission["waypoints_captured"] == 2
 
     # 4. Hephaestus watertight STL & DFM + BMS governor + T67 16C1R + Sov.PIO
     dfm = evaluate_deck_dfm_contract()
@@ -43,13 +43,14 @@ def selftest() -> Dict[str, Any]:
     assert pio["trits"] == [0, 1, -1, 0] and pio["i2s_hex"] == "24" and pio["hid_on_equity"] is False
 
     note = (
-        f"receipt: juniorland_cli selftest | ledgers={len(LAND_LEDGERS)} "
+        f"receipt: juniorland_cli selftest | vehicle=Touring | ledgers={len(LAND_LEDGERS)} "
         f"| mission_tip={mission['chain_tip']} | dfm={dfm['close']} | rate={RATE}"
     )
     return {
         "protocol": PROTOCOL_ID,
         "selftest": "PASS",
         "kingdom": "Land",
+        "vehicle": "Touring",
         "ledgers_registered": len(LAND_LEDGERS),
         "mission_ticks": mission["total_ticks"],
         "mission_tip": mission["chain_tip"],
@@ -61,7 +62,7 @@ def selftest() -> Dict[str, Any]:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="JuniorLand — Sovereign Terrestrial Kinematics & Spatial CAD/DFM")
+    ap = argparse.ArgumentParser(description="JuniorLand — Sovereign Terrestrial Touring Kinematics & Spatial CAD/DFM")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--mission", action="store_true")
     ap.add_argument("--dfm", action="store_true")

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
 # Protocol: goldend-osai-omega/1
-"""JSON-RPC 2.0 MCP Stdio Tool Server for `JuniorLand` (`piece:land-nav`)."""
+"""JSON-RPC 2.0 MCP Stdio Tool Server for `JuniorLand` (`Touring` & `piece:land-nav`)."""
 from __future__ import annotations
 
 import json
@@ -11,12 +11,12 @@ from typing import Any, Dict, List, Optional
 from .hephaestus_cad import evaluate_deck_dfm_contract
 from .host_envelope import evaluate_bms_thermal_governor, verify_t67_kinship_header
 from .protocol import PROTOCOL_ID, RATE, LandReceiptChain, pack_trits_i2s
-from .rover_sim import DT, LandRover, run_overland_waypoint_mission
+from .touring_sim import DT, Touring, run_overland_waypoint_mission
 
 TOOLS: List[Dict[str, Any]] = [
     {
         "name": "land_move",
-        "description": "Step LandRover N fixed 1/60s ticks with trit throttle/steer (+1=A=left) and emit Gaia receipt.",
+        "description": "Step Touring craft N fixed 1/60s ticks with trit throttle/steer (+1=A=left) and emit Gaia receipt.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -28,12 +28,12 @@ TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "land_get_pose",
-        "description": "Read current LandRover pose and speed.",
+        "description": "Read current Touring pose and speed.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
         "name": "land_waypoint_mission",
-        "description": "Run deterministic overland multi-waypoint shoreline mission (`piece:land-nav`).",
+        "description": "Run deterministic overland Touring multi-waypoint shoreline mission (`piece:land-nav`).",
         "inputSchema": {"type": "object", "properties": {"grade_enabled": {"type": "boolean"}}},
     },
     {
@@ -59,31 +59,32 @@ TOOLS: List[Dict[str, Any]] = [
 
 class JuniorLandMCPServer:
     def __init__(self) -> None:
-        self.rover = LandRover()
+        self.touring = Touring()
         self.receipts = LandReceiptChain("gaia_terrain")
 
     def dispatch(self, name: str, args: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         a = dict(args or {})
         name_norm = name.replace(".", "_")
-        if name_norm == "land_move":
+        if name_norm in ("land_move", "touring_move"):
             th = int(a.get("throttle", 1))
             st = int(a.get("steer", 0))
             ticks = int(a.get("ticks", 60))
             if not (1 <= ticks <= 3600):
                 raise ValueError("ticks must be in 1..3600")
             for _ in range(ticks):
-                self.rover.step(th, st, DT)
+                self.touring.step(th, st, DT)
             data = {
+                "vehicle": "Touring",
                 "throttle": th,
                 "steer": st,
-                "pose": self.rover.pose.as_dict(),
-                "speed": round(self.rover.speed, 6),
+                "pose": self.touring.pose.as_dict(),
+                "speed": round(self.touring.speed, 6),
                 "trit_hex": pack_trits_i2s([th, st]),
             }
             r = self.receipts.emit("land_move", data)
             return {**data, "receipt": r["close"]}
-        if name_norm == "land_get_pose":
-            return {"pose": self.rover.pose.as_dict(), "speed": round(self.rover.speed, 6), "tip": self.receipts.tip}
+        if name_norm in ("land_get_pose", "touring_get_pose"):
+            return {"vehicle": "Touring", "pose": self.touring.pose.as_dict(), "speed": round(self.touring.speed, 6), "tip": self.receipts.tip}
         if name_norm == "land_waypoint_mission":
             return run_overland_waypoint_mission(grade_enabled=bool(a.get("grade_enabled", True)))
         if name_norm == "land_cad_dfm_verify":
@@ -108,7 +109,7 @@ class JuniorLandMCPServer:
                 res: Dict[str, Any] = {
                     "protocolVersion": "2024-11-05",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "juniorland-mcp", "version": "0.1.0", "protocol": PROTOCOL_ID, "rate": RATE},
+                    "serverInfo": {"name": "juniorland-mcp", "version": "0.1.1", "protocol": PROTOCOL_ID, "rate": RATE},
                 }
             elif method == "tools/list":
                 res = {"tools": TOOLS}
@@ -130,9 +131,9 @@ def selftest() -> Dict[str, Any]:
     r_mv = srv.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "land_move", "arguments": {"throttle": 1, "steer": 1, "ticks": 60}}})
     assert r_mv and r_mv["result"]["isError"] is False
     mv_data = json.loads(r_mv["result"]["content"][0]["text"])
-    assert mv_data["pose"]["yaw"] > 0 and mv_data["trit_hex"] == "05"
+    assert mv_data["vehicle"] == "Touring" and mv_data["pose"]["yaw"] > 0 and mv_data["trit_hex"] == "05"
     assert srv.receipts.verify() is True
-    return {"protocol": PROTOCOL_ID, "selftest": "PASS", "tools_verified": 6, "tip": srv.receipts.tip}
+    return {"protocol": PROTOCOL_ID, "selftest": "PASS", "vehicle": "Touring", "tools_verified": 6, "tip": srv.receipts.tip}
 
 
 def main(argv: Optional[List[str]] = None) -> int:

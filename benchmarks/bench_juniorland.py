@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Throughput & Determinism Benchmark for `JuniorLand`."""
+"""Throughput & Determinism Benchmark for `JuniorLand` (`Touring`)."""
 from __future__ import annotations
 
 import argparse
@@ -16,14 +16,14 @@ if str(ROOT / "src") not in sys.path:
 
 from juniorland.hephaestus_cad import evaluate_deck_dfm_contract  # noqa: E402
 from juniorland.protocol import PROTOCOL_ID, RATE, canonical_close  # noqa: E402
-from juniorland.rover_sim import DT, LandRover, run_overland_waypoint_mission  # noqa: E402
+from juniorland.touring_sim import DT, Touring, run_overland_waypoint_mission  # noqa: E402
 
 
 def run_bench(steps: int = 200_000) -> Dict[str, Any]:
-    r = LandRover(grade_enabled=False)
+    t_craft = Touring(grade_enabled=False)
     t0 = time.perf_counter()
     for i in range(steps):
-        r.step(1, 1 if (i // 600) % 2 else -1, DT)
+        t_craft.step(1, 1 if (i // 600) % 2 else -1, DT)
     wall = max(time.perf_counter() - t0, 1e-9)
 
     t_dfm0 = time.perf_counter()
@@ -33,14 +33,15 @@ def run_bench(steps: int = 200_000) -> Dict[str, Any]:
     assert dfm["ok"] and mission["ok"]
 
     steps_per_s = int(steps / wall)
-    note = f"receipt: bench_juniorland steps={steps} steps_s={steps_per_s} dfm_ms={dfm_ms:.3f} rate={RATE}"
+    note = f"receipt: bench_juniorland vehicle=Touring steps={steps} steps_s={steps_per_s} dfm_ms={dfm_ms:.3f} rate={RATE}"
     return {
         "protocol": PROTOCOL_ID,
         "selftest": "PASS",
         "kingdom": "Land",
-        "rover_steps": steps,
-        "rover_wall_s": round(wall, 4),
-        "rover_steps_per_s": steps_per_s,
+        "vehicle": "Touring",
+        "touring_steps": steps,
+        "touring_wall_s": round(wall, 4),
+        "touring_steps_per_s": steps_per_s,
         "sim_seconds_per_wall_s": round((steps * DT) / wall, 1),
         "stl_dfm_verify_ms": round(dfm_ms, 3),
         "mission_ticks": mission["total_ticks"],
@@ -50,7 +51,7 @@ def run_bench(steps: int = 200_000) -> Dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Benchmark JuniorLand kinematics & STL DFM")
+    ap = argparse.ArgumentParser(description="Benchmark JuniorLand Touring kinematics & STL DFM")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--steps", type=int, default=200_000)
     args = ap.parse_args(argv)

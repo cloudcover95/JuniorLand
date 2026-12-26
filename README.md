@@ -1,12 +1,12 @@
 # JuniorLand (`goldend-osai-omega/1`)
 
-**Sovereign Terrestrial Kinematics, Spatial CAD/DFM, 45W Off-Grid Host Envelope & 9-Ledger Land Domain.**
+**Sovereign Terrestrial `Touring` Kinematics, Spatial CAD/DFM, 45W Off-Grid Host Envelope & 9-Ledger Land Domain.**
 
 `JuniorLand` is the open-source terrestrial domain package of the JuniorCloud sovereign local-first ecosystem (`JuniorHome` × `goldend` × `JuniorLand` × `JuniorSea`). Built on zero external Python dependencies (`Python 3.9–3.15` stdlib, `127.0.0.1` loopback only, `rate = 0.05`).
 
 ## Core Capabilities
 
-1. **Deterministic `1/60` Terrestrial Rover Kinematics (`juniorland.rover_sim`):**
+1. **Deterministic `1/60` Terrestrial `Touring` Kinematics (`juniorland.touring_sim`):**
    - Canonical yaw-rate controls law (`yaw = 0` faces `-Z`, `+yaw` CCW about `+Y`, `KeyA -> steer = +1` yaws nose screen-left in forward and reverse; never strafe).
    - Smooth ridge terrain grade resistance, LiDAR Time-to-Collision (`TTC`) emergency trit brake guard, `FixedLoop` `0.1 s` delta-cap accumulator, and overland multi-waypoint shoreline mission (`piece:land-nav`).
 2. **Hephaestus Dry-Run Spatial CAD & `JuniorDeck` DFM (`juniorland.hephaestus_cad`):**
@@ -20,7 +20,7 @@
 
 ```bash
 make gate     # Run CLI selftest, MCP stdio selftest, unit tests, and benchmark gate
-make bench    # Measure 200,000-step rover throughput and binary STL Euler prover latency
+make bench    # Measure 200,000-step Touring throughput and binary STL Euler prover latency
 ```
 
 ## License
