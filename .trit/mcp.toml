@@ -1,0 +1,194 @@
+# JuniorLand/.trit/mcp.toml
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 JuniorCloud LLC (cloudcover95).
+# Protocol: goldend-osai-omega/1 | MCP Spec: 2026-07-28
+# Repo-scoped MCP, Touring Kinematics, Hephaestus STL/DFM, 48V/45W Envelope & T67-16C1R manifest.
+
+[protocol]
+id = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+rate = 0.05
+bind_host = "127.0.0.1"
+mesh_dir = "~/.juniorhome/gaia_mesh"
+apply_default = false
+launch = false
+ue5_launch = false
+usgs_fetch = false
+vmlinuz = false
+iso = false
+ml_kem = false
+docker_default = false
+mint = false
+socket = false
+fetch = false
+download = false
+model_pull = false
+parquet = false
+hid_on_equity = false
+svd_removed = true
+watts_measured = false
+m4_claimed = false
+
+[kernel]
+repo = "JuniorLand"
+domain = "land-hephaestus"
+role = "land_touring_kinematics_hephaestus_stl_dfm_and_host_envelope"
+backend = "trit"
+precision = "I2_S"
+c_symbol = "junior_absmean"                  # Frozen symbol; never rename
+c_kernel_owner = "goldend"                   # Authoritative L3 C11/NEON kernel owner
+svd_env_gate = "JUNIOR_SVD"                  # Default 0; zero SVD on hot paths
+tiers = ["T0_py_stdlib", "T2_goldend_ctypes_optional"]
+fieldcore_n = 32
+fieldcore_cap = 64
+stonefield_enabled = true                    # Immutable cold close_256 ternary anchor
+gaia_tick_scale = 0.97
+gaia_tick_floor = 0.35
+ternary_as_key = false                       # Never use I2_S hex as chain addr or KEM key
+parity_on_secret = false
+
+[kernel.trit_packing]
+internal_wire = "gaia_i2s"                   # 0->00, +1->01, -1->10 (LSB-first; [0,1,-1,0] -> 24)
+export_wire = "ms_i2s"                       # -1->00, 0->01, +1->10 (49) at bitnetd/GGUF boundary only
+cold_formats = ["base243", "bitcos", "csr_ternary"]
+bitcos_hysteresis_low = 0.375
+bitcos_hysteresis_high = 0.40
+binary_opaque_extensions = [
+  ".gguf", ".int8", ".i2s", ".bin", ".blend", ".glb", ".stl",
+  ".parquet", ".so", ".dylib", ".dll", ".iso", ".img", ".tar", ".xz", ".zip",
+]
+
+[land.touring]
+module = "src/juniorland/touring_sim.py"
+compat_shim = "src/juniorland/rover_sim.py"  # Additive re-export shim only (landrover_hits = 0)
+step_hz = 60                                 # Deterministic 1/60 s overland kinematics
+yaw_law = "KeyA_plus_1_screen_left"
+lidar_ttc_brake_guard = true
+shoreline_match = "VersusShorelineMatch"     # coord_handoff proof (484 ticks) with JuniorSea
+sea_peer = "JuniorSea"
+home_rail_binding = "federation_touring_sea_rail.py" # JuniorHome Engine Rail #13
+
+[land.hephaestus_cad]
+module = "src/juniorland/hephaestus_cad.py"
+stl_watertight_proof = "euler_poincare_zero_open_half_edges"
+juniordeck_petg_dfm_perimeters = 4
+sceneforge_bridge = true                     # Pairs with SceneForge CAD viewer & JuniorDrive
+engr_truss_fea_rail = "kernel/engines/engr_truss_fea_rail.py" # JuniorHome Rail #18 (v0.3 bridge)
+mars5_msla_dfm = true
+headless_only = true
+blender_mcp_live_session = 0
+
+[land.host_envelope]
+module = "src/juniorland/host_envelope.py"
+bms_nominal_volts = 48.0
+thermal_envelope_watts_target = 45.0         # Design envelope target; watts_measured=false until metered
+thermal_guard_c = 72.0                       # Sheds CAD / Blender to manifest-only
+survival_track_c = 84.0                      # Drops to Track C T0/T2 survival
+battery_survival_soc_pct = 20.0
+sov_pio_dampener = true
+hid_on_equity = false
+
+[filters.t67_16c1r]
+enabled = true
+spec_id = "T67-16C1R"
+mode = "header_only"                         # Never body. Never fetch.
+host_module = "src/juniorland/host_envelope.py"
+allow_body_traversal = false
+allow_binary_opaque_ingress = false
+fetch = false
+download = false
+zero_fn_energy_precheck = true
+
+[land.ledgers]
+partition = "land_9_ledgers"                 # Matches JuniorHome/brain/gaia_bus.py Land vs. Sea split
+kingdoms = ["Chronos", "Mnemosyne", "Themis", "Hephaestus", "Gaia", "Envelope"]
+seal_hash_algos = ["sha256", "sha3_256", "blake2b"]
+authoritative_seal = "close_256"             # Full 64-hex; 16-hex close is display alias only
+
+[mce]
+enabled = true
+federation_role = "federation:active"        # Non-slot peer (slot=None, pin:probe-only in JuniorHome)
+registry_slot_claimed = false
+non_merge_envelopes = true
+home_landsea_envelope = "JuniorHome/bench/landsea/envelope.py"
+goldend_compute_envelope = "goldend/src/goldend/compute_envelope.py"
+allowed_transports = ["127.0.0.1", "AF_UNIX", "AF_VSOCK_CID3", "airgap_usb"]
+fleet_bundle_mtime = 0                       # Reproducible SOURCE_DATE_EPOCH=0 hub->spoke sync
+
+[vaults]
+zero_trust_skip_dirs = [
+  "01_Legal",
+  "02_Assets",
+  "Financial",
+  "juniorcloud-ops",
+  "JuniorSolana",
+  ".obsidian",
+  ".trash",
+  ".git",
+]
+obsidian_vault_root = "~/JuniorBrain-Vault"
+omega_vault_root = "~/JuniorBrain-Vault/06_Hephaestus_CAD"
+agi_vault_root = "~/JuniorBrain-Vault/04_AGI_Decisions"
+git_commit_chain_ledger = "~/.juniorhome/gaia_mesh/git_commit_chain.jsonl"
+
+[active_modules]
+juniorland = true           # This repo: Touring 1/60 kinematics, Hephaestus STL/DFM, 48V envelope & T67
+juniorsea = true            # Sea federation peer (SeaCraft hydro, Poseidon 5-VP & shoreline handoff)
+juniorhome = true           # Upstream sovereign OS hub, 6-plane orchestrator & Rail #13 host
+goldend = true              # Authoritative L3 C11/NEON trit kernel, STARS, T67 & GEP evolution bus
+bitnet_mlx = true           # Core 1.58-bit ternary math engine (trit_pack_front T0-T2 & MLX)
+osai = true                 # Deterministic goldend-osai-omega/1 gates & Flagstaff 6-vote AND
+junioros = true             # Bootable Linux 6.18.70 kernel target, Landlock/seccomp & UKI rails
+juniorllm = true            # Local ternary LLM router, FieldCore & T3 GGUF header probe (no pull)
+sceneforge = true           # Active CAD viewer & JuniorDrive robotics scene generator (agent_* glTF)
+mathforge = true            # Generative math core paired with SceneForge
+juniordrive = true          # FDS sensor fusion & zero-SVD ternary kinematic rollout engine
+junioromega = true          # Spatial engineering CAD/CAM DAG & headless fabrication bridge
+juniorengrtools = true      # Rail #18 analytical 2D truss FEA & Mars 5 DFM verification
+juniorstonefield = true     # StoneField immutable cold ternary field anchor & terrain primitives
+juniordeck = true           # Mechanical/analog gated hardware port (PETG DFM & CV +/-5V, live=false)
+crispy_mouse = true         # Sov.PIO ATmega32U4 + MPU-6050 HMI (hid_on_equity=false)
+juniormemsys = true         # Verbatim JSONL Wings/Halls/Rooms Memory Palace & context culler
+juniorfetch = true          # 5-channel local parser (Docling/PyMuPDF/ast optional; binary_opaque veto)
+agi_sdk = true              # GEP/GEPA Pareto evolution & bounded Olympus swarms
+web3node = true             # Local trit-pack hash chain & git commit blocks (mint=false, socket=false)
+frameforge = false          # Arena fighter core isolated; NOT a CAD/SceneForge/inference surface
+juniorsolana = false        # Archived; hard blocked (JuniorSOL is live)
+
+[servers.juniorland_stdio]
+protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+transport = "stdio"
+command = "python3"
+args = ["-P", "-m", "juniorland.mcp_stdio"]
+bind_host = "127.0.0.1"
+allow_network = false
+apply_default = false
+launch = false
+ue5_launch = false
+ml_kem = false
+svd_removed = true
+model_pull = false
+tasks_extension = true
+elicitation_mode = "InputRequiredResult"
+tools = [
+  "touring_step_sim",
+  "shoreline_coord_handoff",
+  "hephaestus_stl_dfm_prove",
+  "host_envelope_governor",
+  "t67_16c1r_header_filter",
+  "sov_pio_dampen",
+]
+
+[servers.juniorhome_mce_peer]
+protocol = "goldend-osai-omega/1"
+mcp_spec = "2026-07-28"
+transport = "streamable-http"
+url = "http://127.0.0.1:8765/api/mcp"
+bind_host = "127.0.0.1"
+allow_network = false
+apply_default = false
+ml_kem = false
+ue5_launch = false
+svd_removed = true
+model_pull = false
